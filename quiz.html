@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<!--
+  Author: Lisette Durkin
+  Course: BMIS 235 - HTML-4 (Path 2)
+  Tool 2: quiz on the common law felonies
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Felony Quiz</title>
+<link rel="stylesheet" href="styles.css">
+<style>
+  .tabs { display: flex; gap: 8px; margin-bottom: 18px; flex-wrap: wrap; }
+  .tabs button { flex: 1; min-width: 150px; }
+  .tabs button[aria-selected="false"] { background: transparent; color: var(--accent); border: 2px solid var(--accent); }
+  .tabs button[aria-selected="true"] { border: 2px solid var(--accent); }
+
+  .progress { color: var(--muted); font-size: 0.95rem; margin-bottom: 6px; }
+  .question { font-size: 1.15rem; font-weight: 600; margin: 4px 0 14px; }
+  .choices { display: grid; gap: 8px; }
+  .choice {
+    text-align: left;
+    background: var(--card);
+    color: var(--text);
+    border: 2px solid var(--line);
+    border-radius: 10px;
+    padding: 10px 14px;
+    font: inherit;
+    cursor: pointer;
+  }
+  .choice:hover:not(:disabled) { border-color: var(--accent); }
+  .choice:disabled { cursor: default; }
+  .choice.right { border-color: var(--good); background: var(--good-soft); }
+  .choice.wrong { border-color: var(--bad); background: var(--bad-soft); }
+  .feedback { margin: 14px 0 10px; padding: 10px 12px; border-radius: 8px; display: none; }
+  .feedback.show { display: block; }
+  .feedback.right { background: var(--good-soft); }
+  .feedback.wrong { background: var(--bad-soft); }
+
+  .recall-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .recall-row input {
+    flex: 1; min-width: 0;
+    padding: 10px 12px;
+    font: inherit;
+    border: 2px solid var(--line);
+    border-radius: 8px;
+    background: var(--card);
+    color: var(--text);
+  }
+  .slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 16px 0; }
+  .slot { border: 2px dashed var(--line); border-radius: 8px; padding: 8px; text-align: center; min-height: 44px; }
+  .slot.found { border-style: solid; border-color: var(--good); background: var(--good-soft); font-weight: 600; }
+  .slot.missed { border-style: solid; border-color: var(--bad); background: var(--bad-soft); font-weight: 600; }
+  .msg { min-height: 1.6em; color: var(--muted); }
+  .score { font-size: 1.4rem; font-weight: 700; color: var(--accent); }
+  .missed-list { margin: 8px 0; padding-left: 20px; }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+  [hidden] { display: none !important; }
+  @media (max-width: 600px) { .slots { grid-template-columns: repeat(2, 1fr); } }
+</style>
+</head>
+<body>
+
+<nav>
+  <a href="index.html">Home</a>
+  <a href="felonies.html">Summary</a>
+  <a href="quiz.html" aria-current="page">Quiz</a>
+</nav>
+
+<header>
+  <h1>Felony Quiz</h1>
+  <p>Two rounds: list all nine from memory, then match each felony to its definition.</p>
+</header>
+
+<main>
+
+  <div class="tabs" role="tablist">
+    <button class="btn" role="tab" id="tab-recall" aria-selected="true" type="button">Round 1: List them all</button>
+    <button class="btn" role="tab" id="tab-mc" aria-selected="false" type="button">Round 2: Definitions</button>
+  </div>
+
+  <!-- ===== ROUND 1: RECALL ===== -->
+  <section class="card" id="recall">
+    <h2>Name all 9 common law felonies</h2>
+    <p>Type one at a time and press Enter. No peeking!</p>
+    <form class="recall-row" id="recall-form" autocomplete="off">
+      <input id="recall-input" type="text" placeholder="Type a felony…" aria-label="Felony name">
+      <button class="btn" type="submit">Add</button>
+    </form>
+    <p class="msg" id="recall-msg" aria-live="polite"></p>
+    <div class="slots" id="slots"></div>
+    <div class="actions">
+      <button class="btn secondary" id="give-up" type="button">I'm stuck, show the rest</button>
+      <button class="btn secondary" id="recall-restart" type="button">Start over</button>
+    </div>
+  </section>
+
+  <!-- ===== ROUND 2: MULTIPLE CHOICE ===== -->
+  <section class="card" id="mc" hidden>
+    <div id="mc-play">
+      <p class="progress" id="mc-progress"></p>
+      <p class="question" id="mc-question"></p>
+      <div class="choices" id="mc-choices"></div>
+      <div class="feedback" id="mc-feedback" aria-live="polite"></div>
+      <button class="btn" id="mc-next" type="button" hidden>Next question</button>
+    </div>
+    <div id="mc-done" hidden>
+      <h2>Done!</h2>
+      <p class="score" id="mc-score"></p>
+      <div id="mc-missed"></div>
+      <div class="actions">
+        <button class="btn" id="mc-restart" type="button">Take it again</button>
+        <a class="btn secondary" href="felonies.html">Review the summary</a>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>Built by Lisette Durkin &middot; BMIS 235</footer>
+
+<script>
+(function () {
+  var FELONIES = ['Murder', 'Manslaughter', 'Mayhem', 'Rape', 'Sodomy', 'Larceny', 'Robbery', 'Burglary', 'Arson'];
+
+  /* ---------- tabs ---------- */
+  var tabRecall = document.getElementById('tab-recall');
+  var tabMc = document.getElementById('tab-mc');
+  function showTab(which) {
+    var recall = which === 'recall';
+    tabRecall.setAttribute('aria-selected', recall);
+    tabMc.setAttribute('aria-selected', !recall);
+    document.getElementById('recall').hidden = !recall;
+    document.getElementById('mc').hidden = recall;
+  }
+  tabRecall.addEventListener('click', function () { showTab('recall'); });
+  tabMc.addEventListener('click', function () { showTab('mc'); });
+
+  /* ---------- round 1: recall ---------- */
+  var slots = document.getElementById('slots');
+  var input = document.getElementById('recall-input');
+  var msg = document.getElementById('recall-msg');
+  var found;
+
+  function normalize(s) { return s.toLowerCase().replace(/[^a-z]/g, ''); }
+  // accept small spelling slips like "larcany" or "burglery"
+  function close(a, b) {
+    if (a === b) return true;
+    if (Math.abs(a.length - b.length) > 2) return false;
+    var d = [];
+    for (var i = 0; i <= a.length; i++) { d[i] = [i]; }
+    for (var j = 0; j <= b.length; j++) { d[0][j] = j; }
+    for (i = 1; i <= a.length; i++) {
+      for (j = 1; j <= b.length; j++) {
+        d[i][j] = Math.min(d[i-1][j] + 1, d[i][j-1] + 1, d[i-1][j-1] + (a[i-1] === b[j-1] ? 0 : 1));
+      }
+    }
+    return d[a.length][b.length] <= 2;
+  }
+
+  function renderSlots(reveal) {
+    slots.innerHTML = '';
+    var order = found.slice();
+    if (reveal) FELONIES.forEach(function (f) { if (order.indexOf(f) < 0) order.push(f); });
+    for (var i = 0; i < FELONIES.length; i++) {
+      var el = document.createElement('div');
+      el.className = 'slot';
+      if (i < order.length) {
+        el.textContent = order[i];
+        el.classList.add(found.indexOf(order[i]) >= 0 ? 'found' : 'missed');
+      } else {
+        el.textContent = (i + 1);
+      }
+      slots.appendChild(el);
+    }
+  }
+
+  function startRecall() {
+    found = [];
+    msg.textContent = '';
+    input.disabled = false;
+    input.value = '';
+    renderSlots(false);
+  }
+
+  document.getElementById('recall-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var guess = normalize(input.value);
+    input.value = '';
+    if (!guess) return;
+    var match = null;
+    FELONIES.forEach(function (f) { if (!match && close(guess, normalize(f))) match = f; });
+    if (!match) {
+      msg.textContent = 'Not one of the nine. Try again.';
+    } else if (found.indexOf(match) >= 0) {
+      msg.textContent = 'You already have ' + match + '.';
+    } else {
+      found.push(match);
+      msg.textContent = found.length === 9 ? 'All 9! You know them.' : 'Yes! ' + match + '. ' + (9 - found.length) + ' to go.';
+      if (found.length === 9) input.disabled = true;
+    }
+    renderSlots(false);
+    input.focus();
+  });
+
+  document.getElementById('give-up').addEventListener('click', function () {
+    var missing = FELONIES.filter(function (f) { return found.indexOf(f) < 0; });
+    if (!missing.length) return;
+    msg.textContent = 'You got ' + found.length + ' of 9. The red ones are the ones to study: ' + missing.join(', ') + '.';
+    input.disabled = true;
+    renderSlots(true);
+  });
+  document.getElementById('recall-restart').addEventListener('click', startRecall);
+
+  /* ---------- round 2: multiple choice ---------- */
+  var QUESTIONS = [
+    { a: 'Murder', q: 'The unlawful killing of a human being with malice aforethought.', why: 'Malice aforethought is what makes a killing murder.' },
+    { a: 'Murder', q: 'A person plans for weeks, then intentionally kills their business partner.', why: 'An intentional, planned killing has malice aforethought, so it is murder.' },
+    { a: 'Manslaughter', q: 'The unlawful killing of a human being without malice aforethought.', why: 'Manslaughter is a killing without malice.' },
+    { a: 'Manslaughter', q: 'A driver texting and speeding through a school zone hits and kills a pedestrian.', why: 'A death caused by recklessness or criminal negligence, with no intent to kill, is involuntary manslaughter.' },
+    { a: 'Mayhem', q: 'Maliciously cutting off, disabling, or disfiguring part of another person\'s body.', why: 'Mayhem is about maiming or disfiguring the body.' },
+    { a: 'Mayhem', q: 'During a fight, someone deliberately blinds the other person in one eye.', why: 'Permanently disabling a body part is mayhem.' },
+    { a: 'Rape', q: 'At common law, sexual intercourse with a woman by force and without her consent.', why: 'This is the common law definition of rape.' },
+    { a: 'Sodomy', q: 'Certain sexual acts the old common law called "crimes against nature."', why: 'This is the common law definition of sodomy.' },
+    { a: 'Sodomy', q: 'Which felony did Lawrence v. Texas (2003) limit, for private acts between consenting adults?', why: 'Lawrence v. Texas struck down laws against private consensual acts between adults.' },
+    { a: 'Larceny', q: 'Taking and carrying away someone else\'s personal property, intending to keep it permanently.', why: 'That is larceny, the basic theft crime.' },
+    { a: 'Larceny', q: 'A shopper slips a watch into their pocket and walks out of the store without paying. No one is threatened.', why: 'Taking property without force or threat is larceny, not robbery.' },
+    { a: 'Robbery', q: 'Larceny from a person or their presence, using force or fear.', why: 'Robbery = larceny + force or fear.' },
+    { a: 'Robbery', q: 'Someone grabs a purse from a woman\'s arm after threatening to hurt her.', why: 'Taking property from a person using force or threats is robbery.' },
+    { a: 'Burglary', q: 'Breaking and entering someone else\'s dwelling at night, intending to commit a felony inside.', why: 'These are the elements of common law burglary.' },
+    { a: 'Burglary', q: 'At 2 a.m., someone pries open a neighbor\'s window to steal a TV, but is caught before taking anything.', why: 'The crime is complete once they break and enter at night with intent. Nothing has to be taken.' },
+    { a: 'Arson', q: 'The malicious burning of someone else\'s dwelling.', why: 'That is the common law definition of arson.' },
+    { a: 'Arson', q: 'Out of revenge, a person sets fire to an ex-roommate\'s house, scorching the front wall.', why: 'Maliciously burning another\'s home is arson. Even a small scorch counts at common law.' },
+    { a: 'Manslaughter', q: 'A person comes home, finds a shocking betrayal, and kills in a sudden rage with no time to cool off.', why: 'A killing in the heat of passion after adequate provocation is voluntary manslaughter.' }
+  ];
+
+  var deck, pos, score, missed;
+  var elProgress = document.getElementById('mc-progress');
+  var elQ = document.getElementById('mc-question');
+  var elChoices = document.getElementById('mc-choices');
+  var elFeedback = document.getElementById('mc-feedback');
+  var elNext = document.getElementById('mc-next');
+
+  function shuffle(arr) {
+    var a = arr.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+
+  function startMc() {
+    deck = shuffle(QUESTIONS);
+    pos = 0; score = 0; missed = [];
+    document.getElementById('mc-play').hidden = false;
+    document.getElementById('mc-done').hidden = true;
+    showQuestion();
+  }
+
+  function showQuestion() {
+    var item = deck[pos];
+    elProgress.textContent = 'Question ' + (pos + 1) + ' of ' + deck.length + ' · Score: ' + score;
+    elQ.textContent = item.q;
+    elFeedback.className = 'feedback';
+    elNext.hidden = true;
+    var options = shuffle(FELONIES.filter(function (f) { return f !== item.a; })).slice(0, 3);
+    options.push(item.a);
+    options = shuffle(options);
+    elChoices.innerHTML = '';
+    options.forEach(function (opt) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'choice';
+      b.textContent = opt;
+      b.addEventListener('click', function () { answer(opt); });
+      elChoices.appendChild(b);
+    });
+  }
+
+  function answer(opt) {
+    var item = deck[pos];
+    var correct = opt === item.a;
+    if (correct) score++; else missed.push(item);
+    Array.prototype.forEach.call(elChoices.children, function (b) {
+      b.disabled = true;
+      if (b.textContent === item.a) b.classList.add('right');
+      else if (b.textContent === opt) b.classList.add('wrong');
+    });
+    elFeedback.textContent = (correct ? 'Correct! ' : 'Not quite. The answer is ' + item.a + '. ') + item.why;
+    elFeedback.className = 'feedback show ' + (correct ? 'right' : 'wrong');
+    elProgress.textContent = 'Question ' + (pos + 1) + ' of ' + deck.length + ' · Score: ' + score;
+    elNext.textContent = pos === deck.length - 1 ? 'See my score' : 'Next question';
+    elNext.hidden = false;
+    elNext.focus();
+  }
+
+  elNext.addEventListener('click', function () {
+    pos++;
+    if (pos < deck.length) { showQuestion(); return; }
+    document.getElementById('mc-play').hidden = true;
+    document.getElementById('mc-done').hidden = false;
+    document.getElementById('mc-score').textContent = score + ' / ' + deck.length + ' correct';
+    var box = document.getElementById('mc-missed');
+    box.innerHTML = '';
+    if (!missed.length) {
+      box.innerHTML = '<p>Perfect score. Nice work!</p>';
+    } else {
+      var p = document.createElement('p');
+      p.textContent = 'Study these:';
+      var ul = document.createElement('ul');
+      ul.className = 'missed-list';
+      missed.forEach(function (m) {
+        var li = document.createElement('li');
+        li.textContent = m.a + ': ' + m.q;
+        ul.appendChild(li);
+      });
+      box.appendChild(p); box.appendChild(ul);
+    }
+  });
+  document.getElementById('mc-restart').addEventListener('click', startMc);
+
+  startRecall();
+  startMc();
+})();
+</script>
+
+</body>
+</html>

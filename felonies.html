@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<!--
+  Author: Lisette Durkin
+  Course: BMIS 235 - HTML-4 (Path 2)
+  Tool 1: summary of the common law felonies
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Felony Summary</title>
+<link rel="stylesheet" href="styles.css">
+<style>
+  .toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+  .group h2 { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .group h2 small { font-size: 0.9rem; font-weight: 400; color: var(--muted); }
+  .felony { border-top: 1px solid var(--line); padding: 12px 0; }
+  .felony:first-of-type { border-top: none; padding-top: 4px; }
+  .felony h3 { margin: 0 0 4px; font-size: 1.1rem; }
+  .felony ul { margin: 4px 0 0; padding-left: 20px; }
+  .felony .extra { color: var(--muted); font-size: 0.93rem; margin-top: 6px; }
+  .def { transition: filter 0.2s; }
+  body.hidden .def { filter: blur(6px); cursor: pointer; user-select: none; }
+  body.hidden .def.shown { filter: none; }
+  .memory { font-size: 1.05rem; }
+  .memory strong { color: var(--accent); }
+</style>
+</head>
+<body>
+
+<nav>
+  <a href="index.html">Home</a>
+  <a href="felonies.html" aria-current="page">Summary</a>
+  <a href="quiz.html">Quiz</a>
+</nav>
+
+<header>
+  <h1>The 9 Common Law Felonies</h1>
+  <p>Everything on one page, grouped to make them easier to remember.</p>
+</header>
+
+<main>
+
+  <section class="card memory">
+    <h2>Memory trick: 4 groups</h2>
+    <p><strong>Killing (2):</strong> Murder, Manslaughter</p>
+    <p><strong>Hurting the body (3):</strong> Mayhem, Rape, Sodomy</p>
+    <p><strong>Taking things (2):</strong> Larceny, Robbery</p>
+    <p><strong>Attacking a home (2):</strong> Burglary, Arson</p>
+    <p class="note">Count check: 2 + 3 + 2 + 2 = <strong>9</strong>. If you can only list 8, find which group is short.</p>
+  </section>
+
+  <div class="toolbar">
+    <span>Test yourself: hide the definitions, say each one out loud, then tap to check.</span>
+    <button class="btn secondary" id="toggle" type="button" aria-pressed="false">Hide definitions</button>
+  </div>
+
+  <section class="card group">
+    <h2>Killing <small>2 felonies</small></h2>
+    <div class="felony">
+      <h3>1. Murder</h3>
+      <div class="def">
+        <p>The unlawful killing of a human being <strong>with malice aforethought</strong>.</p>
+        <ul><li>Malice aforethought = intent to kill, intent to cause serious harm, extreme recklessness, or a killing during a dangerous felony.</li></ul>
+      </div>
+    </div>
+    <div class="felony">
+      <h3>2. Manslaughter</h3>
+      <div class="def">
+        <p>The unlawful killing of a human being <strong>without</strong> malice aforethought.</p>
+        <ul>
+          <li><strong>Voluntary:</strong> killing in the "heat of passion" after adequate provocation.</li>
+          <li><strong>Involuntary:</strong> killing caused by criminal negligence or recklessness.</li>
+        </ul>
+        <p class="extra">Key difference from murder: no malice.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="card group">
+    <h2>Hurting the body <small>3 felonies</small></h2>
+    <div class="felony">
+      <h3>3. Mayhem</h3>
+      <div class="def">
+        <p>Maliciously <strong>cutting off, disabling, or disfiguring</strong> part of another person's body.</p>
+        <p class="extra">Originally about body parts a person needed to fight (like an arm or eye).</p>
+      </div>
+    </div>
+    <div class="felony">
+      <h3>4. Rape</h3>
+      <div class="def">
+        <p>Sexual intercourse with a woman, by force and <strong>without her consent</strong>.</p>
+        <p class="extra">Today's laws are much broader than the old common law definition.</p>
+      </div>
+    </div>
+    <div class="felony">
+      <h3>5. Sodomy</h3>
+      <div class="def">
+        <p>Certain sexual acts that the old common law called "crimes against nature."</p>
+        <p class="extra">Laws against private acts between consenting adults were struck down in <em>Lawrence v. Texas</em> (2003).</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="card group">
+    <h2>Taking things <small>2 felonies</small></h2>
+    <div class="felony">
+      <h3>6. Larceny</h3>
+      <div class="def">
+        <p>Taking and carrying away someone else's personal property, without permission, <strong>intending to keep it permanently</strong>.</p>
+        <p class="extra">Basically: theft.</p>
+      </div>
+    </div>
+    <div class="felony">
+      <h3>7. Robbery</h3>
+      <div class="def">
+        <p>Larceny <strong>from a person or their presence, using force or fear</strong>.</p>
+        <p class="extra">Robbery = larceny + force or threat. That's the difference.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="card group">
+    <h2>Attacking a home <small>2 felonies</small></h2>
+    <div class="felony">
+      <h3>8. Burglary</h3>
+      <div class="def">
+        <p><strong>Breaking and entering</strong> someone else's dwelling (home) <strong>at night</strong>, intending to commit a felony inside.</p>
+        <p class="extra">You don't have to actually commit the felony; the intent when entering is enough.</p>
+      </div>
+    </div>
+    <div class="felony">
+      <h3>9. Arson</h3>
+      <div class="def">
+        <p>The malicious <strong>burning of someone else's dwelling</strong> (home).</p>
+        <p class="extra">At common law, any burning counted, even a small scorch mark that damaged the structure.</p>
+      </div>
+    </div>
+  </section>
+
+  <p style="text-align:center"><a class="btn" href="quiz.html">Ready? Take the quiz</a></p>
+
+</main>
+
+<footer>Built by Lisette Durkin &middot; BMIS 235</footer>
+
+<script>
+(function () {
+  var btn = document.getElementById('toggle');
+  var defs = document.querySelectorAll('.def');
+  btn.addEventListener('click', function () {
+    var on = document.body.classList.toggle('hidden');
+    btn.textContent = on ? 'Show definitions' : 'Hide definitions';
+    btn.setAttribute('aria-pressed', on);
+    defs.forEach(function (d) { d.classList.remove('shown'); });
+  });
+  defs.forEach(function (d) {
+    d.addEventListener('click', function () {
+      if (document.body.classList.contains('hidden')) d.classList.toggle('shown');
+    });
+  });
+})();
+</script>
+
+</body>
+</html>
